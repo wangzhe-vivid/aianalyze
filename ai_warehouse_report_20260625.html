@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>AI 智能物流仓储分析看板</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+     background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);
+     color:#e2e8f0;min-height:100vh;padding:24px;}
+.container{max-width:1400px;margin:0 auto;}
+.header{display:flex;justify-content:space-between;align-items:center;
+        padding:24px 32px;background:rgba(30,41,59,0.6);border-radius:16px;
+        backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,0.1);
+        margin-bottom:24px;}
+.header h1{font-size:28px;background:linear-gradient(90deg,#3b82f6,#10b981);
+           -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.header .time{color:#94a3b8;font-size:14px;}
+
+.section{background:rgba(30,41,59,0.6);border-radius:16px;padding:24px;
+         margin-bottom:24px;border:1px solid rgba(148,163,184,0.1);
+         backdrop-filter:blur(10px);}
+.section-title{font-size:18px;font-weight:600;margin-bottom:16px;
+               padding-left:12px;border-left:4px solid #3b82f6;
+               display:flex;align-items:center;gap:8px;}
+
+.ai-summary{background:linear-gradient(135deg,rgba(59,130,246,0.15),rgba(16,185,129,0.15));
+            border:1px solid rgba(59,130,246,0.3);padding:24px;border-radius:12px;
+            line-height:2;font-size:15px;}
+
+.metric-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.metric-card{background:linear-gradient(135deg,rgba(59,130,246,0.1),rgba(30,41,59,0.5));
+             border:1px solid rgba(148,163,184,0.15);border-radius:12px;
+             padding:24px;text-align:center;transition:all 0.3s;}
+.metric-card:hover{transform:translateY(-4px);box-shadow:0 12px 24px rgba(0,0,0,0.3);}
+.metric-card .label{color:#94a3b8;font-size:14px;margin-bottom:8px;}
+.metric-card .value{font-size:36px;font-weight:700;
+                   background:linear-gradient(90deg,#3b82f6,#10b981);
+                   -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.metric-card .unit{color:#94a3b8;font-size:14px;margin-left:4px;}
+
+table{width:100%;border-collapse:collapse;}
+table th{background:rgba(59,130,246,0.15);padding:12px;text-align:left;
+        font-weight:600;color:#cbd5e1;font-size:14px;
+        border-bottom:1px solid rgba(148,163,184,0.2);}
+table td{padding:12px;border-bottom:1px solid rgba(148,163,184,0.08);font-size:14px;}
+table tr:hover{background:rgba(59,130,246,0.05);}
+
+.badge{display:inline-block;padding:2px 10px;border-radius:10px;
+       color:#fff;font-size:12px;font-weight:600;}
+
+.chart-box{width:100%;height:380px;}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+
+.suggestion-card{background:rgba(15,23,42,0.5);border:1px solid rgba(148,163,184,0.15);
+                 border-radius:12px;padding:16px;margin-bottom:12px;
+                 border-left:4px solid #3b82f6;transition:all 0.3s;}
+.suggestion-card:hover{border-left-color:#10b981;transform:translateX(4px);}
+.suggestion-head{display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+.suggestion-icon{font-size:20px;}
+.suggestion-title{font-weight:600;font-size:16px;flex:1;color:#f1f5f9;}
+.suggestion-body{color:#cbd5e1;font-size:14px;line-height:1.6;padding-left:32px;}
+
+.footer{text-align:center;color:#64748b;font-size:13px;padding:16px;}
+
+@media (max-width:768px){
+  .metric-cards{grid-template-columns:1fr;}
+  .grid-2{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 头部 -->
+  <div class="header">
+    <h1>🤖 AI 智能物流仓储分析看板</h1>
+    <div class="time">📅 报告生成时间: 2026-06-25 15:06:27</div>
+  </div>
+
+  <!-- 1. AI 智能摘要 -->
+  <div class="section">
+    <div class="section-title">🧠 AI 智能摘要</div>
+    <div class="ai-summary">📊 本周期处理订单 <b>185,972</b> 单，整体 24h 发货率 <b>99.22%</b>，超时率 <b>31.57%</b>，仓 24h 均值 <b>97.72%</b>。<br>🏆 最优 <b style='color:#10b981'>ZT-昆山千灯仓(得物)</b>（100.0%） vs ⚠️ 最差 <b style='color:#ef4444'>ZT-昆山千灯仓(特卖)</b>（79.32%，超时 21.52%），首尾差 <b>20.68pct</b>。<br>⏱️ 履约最长仓 <b>AD-上海金海仓</b>（69.0h = 揽收 8.3h + 配送 60.7h）。<br>🔁 错配 <b>85,690</b> 单（占比 <b>46.08%</b>），最大路径 <b>ZT-昆山千灯仓→昆山</b>（20,217单）。<br>🚨 异常预警 <b>0</b> 高 / <b>0</b> 中，🤖 AI 已基于真实数据生成针对性优化建议，请按优先级处置。</div>
+  </div>
+
+  <!-- 2. 标题指标 -->
+  <div class="section">
+    <div class="section-title">📌 标题指标</div>
+    <div class="metric-cards">
+      <div class="metric-card">
+        <div class="label">总单量</div>
+        <div class="value">185,972<span class="unit">单</span></div>
+      </div>
+      <div class="metric-card">
+        <div class="label">24h 发货率</div>
+        <div class="value">99.22<span class="unit">%</span></div>
+      </div>
+      <div class="metric-card">
+        <div class="label">超时率</div>
+        <div class="value">31.57<span class="unit">%</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 五仓核心指标 -->
+  <div class="section">
+    <div class="section-title">🏭 五仓核心指标</div>
+    <div class="grid-2">
+      <table>
+        <thead><tr><th>仓库</th><th>总单量</th><th>24h率</th><th>超时率</th></tr></thead>
+        <tbody>
+            <tr>
+                <td>ZT-昆山千灯仓</td>
+                <td>71,576</td>
+                <td style="color:#10b981;font-weight:600">99.11%</td>
+                <td style="color:#ef4444;font-weight:600">31.2%</td>
+            </tr>
+            <tr>
+                <td>ZT-昆山千灯仓(线上经销商)</td>
+                <td>25,316</td>
+                <td style="color:#10b981;font-weight:600">99.91%</td>
+                <td style="color:#ef4444;font-weight:600">31.81%</td>
+            </tr>
+            <tr>
+                <td>CN-金华仓</td>
+                <td>24,037</td>
+                <td style="color:#10b981;font-weight:600">99.8%</td>
+                <td style="color:#ef4444;font-weight:600">32.44%</td>
+            </tr>
+            <tr>
+                <td>AD-武汉仓</td>
+                <td>17,153</td>
+                <td style="color:#10b981;font-weight:600">99.0%</td>
+                <td style="color:#ef4444;font-weight:600">32.41%</td>
+            </tr>
+            <tr>
+                <td>SF-华东金山仓</td>
+                <td>16,345</td>
+                <td style="color:#10b981;font-weight:600">99.98%</td>
+                <td style="color:#ef4444;font-weight:600">36.74%</td>
+            </tr>
+            <tr>
+                <td>AD-上海金海仓</td>
+                <td>13,761</td>
+                <td style="color:#10b981;font-weight:600">99.44%</td>
+                <td style="color:#ef4444;font-weight:600">36.99%</td>
+            </tr>
+            <tr>
+                <td>SF-天津仓</td>
+                <td>7,090</td>
+                <td style="color:#10b981;font-weight:600">99.62%</td>
+                <td style="color:#ef4444;font-weight:600">25.8%</td>
+            </tr>
+            <tr>
+                <td>CN-广州仓</td>
+                <td>4,577</td>
+                <td style="color:#10b981;font-weight:600">99.91%</td>
+                <td style="color:#ef4444;font-weight:600">28.71%</td>
+            </tr>
+            <tr>
+                <td>ZT-昆山千灯仓(得物)</td>
+                <td>1,813</td>
+                <td style="color:#10b981;font-weight:600">100.0%</td>
+                <td style="color:#ef4444;font-weight:600">37.56%</td>
+            </tr>
+            <tr>
+                <td>ZT-昆山千灯仓(唯品)</td>
+                <td>772</td>
+                <td style="color:#10b981;font-weight:600">96.5%</td>
+                <td style="color:#10b981;font-weight:600">0.0%</td>
+            </tr>
+            <tr>
+                <td>ZT-昆山千灯仓(特卖)</td>
+                <td>237</td>
+                <td style="color:#ef4444;font-weight:600">79.32%</td>
+                <td style="color:#ef4444;font-weight:600">21.52%</td>
+            </tr>
+            <tr>
+                <td>SF-武汉仓</td>
+                <td>2</td>
+                <td style="color:#10b981;font-weight:600">100.0%</td>
+                <td style="color:#10b981;font-weight:600">0.0%</td>
+            </tr></tbody>
+      </table>
+      <div id="chart_wh_core" class="chart-box"></div>
+    </div>
+  </div>
+
+  <!-- 4. 五仓效率对比 -->
+  <div class="section">
+    <div class="section-title">⏱️ 五仓效率对比 (履约时长 / 小时)</div>
+    <div id="chart_efficiency" class="chart-box"></div>
+  </div>
+
+  <!-- 5. 5平台5仓发货分布 -->
+  <div class="section">
+    <div class="section-title">🌐 5 平台 × 5 仓 发货分布</div>
+    <div id="chart_heat" class="chart-box"></div>
+  </div>
+
+  <!-- 6. 最优仓 vs 实际仓 错配分析 -->
+  <div class="section">
+    <div class="section-title">🎯 最优仓 vs 实际仓 错配分析</div>
+    <div class="grid-2">
+      <table>
+        <thead><tr><th>实际仓</th><th></th><th>最优仓</th><th>错配单量</th><th>多耗时</th></tr></thead>
+        <tbody>
+            <tr>
+                <td>ZT-昆山千灯仓</td>
+                <td>→</td>
+                <td style="color:#10b981">昆山</td>
+                <td>20,217</td>
+                <td style="color:#ef4444">+-0.6h</td>
+            </tr>
+            <tr>
+                <td>SF-华东金山仓</td>
+                <td>→</td>
+                <td style="color:#10b981">昆山</td>
+                <td>11,544</td>
+                <td style="color:#ef4444">+-0.8h</td>
+            </tr>
+            <tr>
+                <td>AD-上海金海仓</td>
+                <td>→</td>
+                <td style="color:#10b981">昆山</td>
+                <td>11,489</td>
+                <td style="color:#ef4444">+-0.1h</td>
+            </tr>
+            <tr>
+                <td>ZT-昆山千灯仓(线上经销商)</td>
+                <td>→</td>
+                <td style="color:#10b981">昆山</td>
+                <td>11,446</td>
+                <td style="color:#ef4444">+-0.6h</td>
+            </tr>
+            <tr>
+                <td>ZT-昆山千灯仓</td>
+                <td>→</td>
+                <td style="color:#10b981">金华</td>
+                <td>8,826</td>
+                <td style="color:#ef4444">+0.5h</td>
+            </tr>
+            <tr>
+                <td>ZT-昆山千灯仓</td>
+                <td>→</td>
+                <td style="color:#10b981">武汉</td>
+                <td>8,087</td>
+                <td style="color:#ef4444">+0.4h</td>
+            </tr>
+            <tr>
+                <td>ZT-昆山千灯仓</td>
+                <td>→</td>
+                <td style="color:#10b981">天津</td>
+                <td>5,689</td>
+                <td style="color:#ef4444">+-0.1h</td>
+            </tr>
+            <tr>
+                <td>ZT-昆山千灯仓</td>
+                <td>→</td>
+                <td style="color:#10b981">广州</td>
+                <td>3,600</td>
+                <td style="color:#ef4444">+-0.0h</td>
+            </tr>
+            <tr>
+                <td>SF-华东金山仓</td>
+                <td>→</td>
+                <td style="color:#10b981">武汉</td>
+                <td>2,492</td>
+                <td style="color:#ef4444">+0.4h</td>
+            </tr>
+            <tr>
+                <td>AD-武汉仓</td>
+                <td>→</td>
+                <td style="color:#10b981">昆山</td>
+                <td>2,300</td>
+                <td style="color:#ef4444">+1.6h</td>
+            </tr></tbody>
+      </table>
+      <div id="chart_sankey" class="chart-box"></div>
+    </div>
+  </div>
+
+  <!-- 7. 发货异常预警 -->
+  <div class="section">
+    <div class="section-title">🚨 发货异常预警</div>
+    <div class="grid-2">
+      <table>
+        <thead><tr><th>级别</th><th>仓库</th><th>平台</th><th>超时单数</th><th>未发货</th></tr></thead>
+        <tbody>
+            <tr>
+                <td><span class="badge" style="background:#3b82f6">低</span></td>
+                <td>ZT-昆山千灯仓</td>
+                <td>内容电商销售部</td>
+                <td>42</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <td><span class="badge" style="background:#3b82f6">低</span></td>
+                <td>ZT-昆山千灯仓</td>
+                <td>京东销售部</td>
+                <td>41</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <td><span class="badge" style="background:#3b82f6">低</span></td>
+                <td>ZT-昆山千灯仓(唯品)</td>
+                <td>唯她销售部</td>
+                <td>9</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <td><span class="badge" style="background:#3b82f6">低</span></td>
+                <td>CN-金华仓</td>
+                <td>京东销售部</td>
+                <td>7</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <td><span class="badge" style="background:#3b82f6">低</span></td>
+                <td>ZT-昆山千灯仓(线上经销商)</td>
+                <td>淘天红销售部</td>
+                <td>7</td>
+                <td>0</td>
+            </tr>
+            <tr>
+                <td><span class="badge" style="background:#3b82f6">低</span></td>
+                <td>AD-上海金海仓</td>
+                <td>内容电商销售部</td>
+                <td>1</td>
+                <td>0</td>
+            </tr></tbody>
+      </table>
+      <div id="chart_alerts" class="chart-box"></div>
+    </div>
+  </div>
+
+  <!-- 8. AI 路由优化建议 -->
+  <div class="section">
+    <div class="section-title">💡 AI 路由优化建议</div>
+    
+            <div class="suggestion-card">
+                <div class="suggestion-head">
+                    <span class="suggestion-icon">🔄</span>
+                    <span class="suggestion-title">ZT-昆山千灯仓(特卖)路由分流</span>
+                    <span class="badge" style="background:#ef4444">影响:高</span>
+                </div>
+                <div class="suggestion-body">ZT-昆山千灯仓(特卖) 24h率 79.32%，低于均值 97.72% (18.4pct)，建议将周边订单分流至 ZT-昆山千灯仓(得物)/SF-武汉仓，目标拉齐均值。</div>
+            </div>
+            <div class="suggestion-card">
+                <div class="suggestion-head">
+                    <span class="suggestion-icon">⚡</span>
+                    <span class="suggestion-title">AD-上海金海仓时效提升</span>
+                    <span class="badge" style="background:#ef4444">影响:高</span>
+                </div>
+                <div class="suggestion-body">AD-上海金海仓 平均履约 69.0h（均值 59.33h），瓶颈在「末端配送」(60.7h)，建议增配该环节人力或自动化，目标压缩至均值以下。</div>
+            </div>
+            <div class="suggestion-card">
+                <div class="suggestion-head">
+                    <span class="suggestion-icon">🎯</span>
+                    <span class="suggestion-title">错配路由修正</span>
+                    <span class="badge" style="background:#ef4444">影响:高</span>
+                </div>
+                <div class="suggestion-body">错配 Top3：ZT-昆山千灯仓→昆山(20,217)、SF-华东金山仓→昆山(11,544)、AD-上海金海仓→昆山(11,489)，合计占总错配 50.47%。建议在 OMS 路由规则中针对上述路径增加区域-仓库硬约束。</div>
+            </div>
+            <div class="suggestion-card">
+                <div class="suggestion-head">
+                    <span class="suggestion-icon">📦</span>
+                    <span class="suggestion-title">库存前置策略</span>
+                    <span class="badge" style="background:#f59e0b">影响:中</span>
+                </div>
+                <div class="suggestion-body">将爆款 SKU 优先下沉至 24h 率领先的 ZT-昆山千灯仓(得物)/SF-武汉仓（均 24h 率 100.0%），减少跨仓调拨，缩短末端 1-2h。</div>
+            </div>
+            <div class="suggestion-card">
+                <div class="suggestion-head">
+                    <span class="suggestion-icon">🤖</span>
+                    <span class="suggestion-title">智能路由引擎</span>
+                    <span class="badge" style="background:#ef4444">影响:高</span>
+                </div>
+                <div class="suggestion-body">当前错配率 46.08%，建议上线「实时库存 + 收货地址 + 时效」多因子路由引擎，替代静态规则，目标错配率降至 18.43% 以内。</div>
+            </div>
+  </div>
+
+  <!-- 9. AI 决策汇总 -->
+  <div class="section">
+    <div class="section-title">📋 AI 决策汇总</div>
+    <table>
+      <thead><tr><th>指标</th><th>当前值</th><th>状态</th><th>建议动作</th></tr></thead>
+      <tbody>
+            <tr>
+                <td>总单量</td>
+                <td><b>185,972</b></td>
+                <td><span class="badge" style="background:#10b981">正常</span></td>
+                <td>维持当前节奏</td>
+            </tr>
+            <tr>
+                <td>24h发货率</td>
+                <td><b>99.22%</b></td>
+                <td><span class="badge" style="background:#10b981">正常</span></td>
+                <td>保持优势</td>
+            </tr>
+            <tr>
+                <td>超时率</td>
+                <td><b>31.57%</b></td>
+                <td><span class="badge" style="background:#ef4444">预警</span></td>
+                <td>排查超时集中仓</td>
+            </tr>
+            <tr>
+                <td>平均履约时长</td>
+                <td><b>59.33h</b></td>
+                <td><span class="badge" style="background:#10b981">正常</span></td>
+                <td>维持现状</td>
+            </tr>
+            <tr>
+                <td>仓路由错配</td>
+                <td><b>85,690单 (46.08%)</b></td>
+                <td><span class="badge" style="background:#f59e0b">需优化</span></td>
+                <td>调整OMS路由规则</td>
+            </tr>
+            <tr>
+                <td>异常预警数</td>
+                <td><b>107</b></td>
+                <td><span class="badge" style="background:#10b981">正常</span></td>
+                <td>常规跟踪</td>
+            </tr>
+            <tr>
+                <td>AI优化建议</td>
+                <td><b>5条 (高优4条)</b></td>
+                <td><span class="badge" style="background:#3b82f6">待执行</span></td>
+                <td>按优先级落地</td>
+            </tr></tbody>
+    </table>
+  </div>
+
+  <div class="footer">© 2026 JALA BI · AI 智能分析引擎 · Powered by ECharts</div>
+</div>
+
+<script>
+const C_WH_CORE   = {"tooltip": {"trigger": "axis"}, "legend": {"data": ["总单量", "24h率", "超时率"], "textStyle": {"color": "#cbd5e1"}}, "xAxis": {"type": "category", "data": ["ZT-昆山千灯仓", "ZT-昆山千灯仓(线上经销商)", "CN-金华仓", "AD-武汉仓", "SF-华东金山仓", "AD-上海金海仓", "SF-天津仓", "CN-广州仓", "ZT-昆山千灯仓(得物)", "ZT-昆山千灯仓(唯品)", "ZT-昆山千灯仓(特卖)", "SF-武汉仓"], "axisLabel": {"color": "#cbd5e1"}}, "yAxis": [{"type": "value", "name": "单量", "axisLabel": {"color": "#cbd5e1"}, "splitLine": {"lineStyle": {"color": "#334155"}}}, {"type": "value", "name": "百分比 (%)", "axisLabel": {"color": "#cbd5e1"}, "splitLine": {"show": false}}], "series": [{"name": "总单量", "type": "bar", "data": [71576, 25316, 24037, 17153, 16345, 13761, 7090, 4577, 1813, 772, 237, 2], "itemStyle": {"color": "#3b82f6"}}, {"name": "24h率", "type": "line", "yAxisIndex": 1, "smooth": true, "data": [99.11, 99.91, 99.8, 99.0, 99.98, 99.44, 99.62, 99.91, 100.0, 96.5, 79.32, 100.0], "itemStyle": {"color": "#10b981"}, "lineStyle": {"width": 3}}, {"name": "超时率", "type": "line", "yAxisIndex": 1, "smooth": true, "data": [31.2, 31.81, 32.44, 32.41, 36.74, 36.99, 25.8, 28.71, 37.56, 0.0, 21.52, 0.0], "itemStyle": {"color": "#ef4444"}, "lineStyle": {"width": 3}}]};
+const C_EFFICIENCY= {"tooltip": {"trigger": "axis"}, "legend": {"data": ["平均揽收时长", "平均配送时长", "总履约时长"], "textStyle": {"color": "#cbd5e1"}}, "xAxis": {"type": "category", "data": ["AD-上海金海仓", "AD-武汉仓", "CN-广州仓", "CN-金华仓", "SF-华东金山仓", "SF-天津仓", "ZT-昆山千灯仓", "ZT-昆山千灯仓(唯品)", "ZT-昆山千灯仓(得物)", "ZT-昆山千灯仓(特卖)", "ZT-昆山千灯仓(线上经销商)"], "axisLabel": {"color": "#cbd5e1"}}, "yAxis": {"type": "value", "name": "小时", "axisLabel": {"color": "#cbd5e1"}, "splitLine": {"lineStyle": {"color": "#334155"}}}, "series": [{"name": "平均揽收时长", "type": "bar", "stack": "a", "data": [8.3, 9.1, 8.5, 9.0, 8.1, 8.3, 8.4, 0.0, 8.8, 15.8, 8.2], "itemStyle": {"color": "#60a5fa"}}, {"name": "平均配送时长", "type": "bar", "stack": "a", "data": [60.7, 53.6, 50.6, 55.0, 59.2, 47.6, 54.4, 24.0, 60.0, 41.1, 53.8], "itemStyle": {"color": "#a78bfa"}}, {"name": "总履约时长", "type": "line", "smooth": true, "data": [69.0, 62.6, 59.1, 64.0, 67.4, 55.9, 62.9, 24.0, 68.8, 56.9, 62.0], "itemStyle": {"color": "#fbbf24"}, "lineStyle": {"width": 3}}]};
+const C_HEAT      = {"tooltip": {"position": "top"}, "grid": {"left": "15%", "right": "5%", "top": "10%", "bottom": "20%"}, "xAxis": {"type": "category", "data": ["AD-武汉仓", "AD-上海金海仓", "CN-广州仓", "CN-金华仓", "SF-华东金山仓", "SF-天津仓", "SF-武汉仓", "ZT-昆山千灯仓", "ZT-昆山千灯仓(唯品)", "ZT-昆山千灯仓(得物)", "ZT-昆山千灯仓(特卖)", "ZT-昆山千灯仓(线上经销商)"], "splitArea": {"show": true}, "axisLabel": {"color": "#cbd5e1"}}, "yAxis": {"type": "category", "data": ["京东销售部", "内容电商销售部", "唯她销售部", "拼多多销售部", "淘天红销售部"], "splitArea": {"show": true}, "axisLabel": {"color": "#cbd5e1"}}, "visualMap": {"min": 0, "max": 20956, "calculable": true, "orient": "horizontal", "left": "center", "bottom": "0%", "textStyle": {"color": "#cbd5e1"}, "inRange": {"color": ["#1e3a8a", "#3b82f6", "#10b981", "#fbbf24", "#ef4444"]}}, "series": [{"name": "订单量", "type": "heatmap", "data": [[0, 0, 1130], [1, 0, 0], [2, 0, 320], [3, 0, 1484], [4, 0, 0], [5, 0, 460], [6, 0, 0], [7, 0, 4640], [8, 0, 0], [9, 0, 0], [10, 0, 0], [11, 0, 4568], [0, 1, 3853], [1, 1, 13760], [2, 1, 46], [3, 1, 15869], [4, 1, 12189], [5, 1, 16], [6, 1, 0], [7, 1, 20956], [8, 1, 0], [9, 1, 0], [10, 1, 0], [11, 1, 1834], [0, 2, 0], [1, 2, 0], [2, 2, 0], [3, 2, 0], [4, 2, 0], [5, 2, 0], [6, 2, 0], [7, 2, 0], [8, 2, 772], [9, 2, 0], [10, 2, 0], [11, 2, 0], [0, 3, 9127], [1, 3, 0], [2, 3, 3218], [3, 3, 1656], [4, 3, 56], [5, 3, 4670], [6, 3, 0], [7, 3, 15505], [8, 3, 0], [9, 3, 1813], [10, 3, 0], [11, 3, 7938], [0, 4, 2938], [1, 4, 0], [2, 4, 988], [3, 4, 2552], [4, 4, 1685], [5, 4, 1535], [6, 4, 2], [7, 4, 4163], [8, 4, 0], [9, 4, 0], [10, 4, 0], [11, 4, 10952]], "label": {"show": true, "color": "#fff"}, "emphasis": {"itemStyle": {"shadowBlur": 10, "shadowColor": "rgba(0,0,0,0.5)"}}}]};
+const C_SANKEY    = {"tooltip": {"trigger": "item"}, "series": [{"type": "sankey", "data": [{"name": "昆山(最优)"}, {"name": "广州(最优)"}, {"name": "AD-武汉仓(实际)"}, {"name": "AD-上海金海仓(实际)"}, {"name": "天津(最优)"}, {"name": "ZT-昆山千灯仓(线上经销商)(实际)"}, {"name": "武汉(最优)"}, {"name": "ZT-昆山千灯仓(实际)"}, {"name": "SF-华东金山仓(实际)"}, {"name": "金华(最优)"}], "links": [{"source": "ZT-昆山千灯仓(实际)", "target": "昆山(最优)", "value": 20217}, {"source": "SF-华东金山仓(实际)", "target": "昆山(最优)", "value": 11544}, {"source": "AD-上海金海仓(实际)", "target": "昆山(最优)", "value": 11489}, {"source": "ZT-昆山千灯仓(线上经销商)(实际)", "target": "昆山(最优)", "value": 11446}, {"source": "ZT-昆山千灯仓(实际)", "target": "金华(最优)", "value": 8826}, {"source": "ZT-昆山千灯仓(实际)", "target": "武汉(最优)", "value": 8087}, {"source": "ZT-昆山千灯仓(实际)", "target": "天津(最优)", "value": 5689}, {"source": "ZT-昆山千灯仓(实际)", "target": "广州(最优)", "value": 3600}, {"source": "SF-华东金山仓(实际)", "target": "武汉(最优)", "value": 2492}, {"source": "AD-武汉仓(实际)", "target": "昆山(最优)", "value": 2300}], "emphasis": {"focus": "adjacency"}, "lineStyle": {"color": "gradient", "curveness": 0.5}, "label": {"color": "#cbd5e1"}}]};
+const C_ALERTS    = {"tooltip": {"trigger": "axis"}, "legend": {"data": ["超时单数", "未发货单数"], "textStyle": {"color": "#cbd5e1"}}, "xAxis": {"type": "category", "data": ["ZT-昆山千灯仓-内容电商销售部", "ZT-昆山千灯仓-京东销售部", "ZT-昆山千灯仓(唯品)-唯她销售部", "CN-金华仓-京东销售部", "ZT-昆山千灯仓(线上经销商)-淘天红销售部", "AD-上海金海仓-内容电商销售部"], "axisLabel": {"color": "#cbd5e1", "rotate": 30}}, "yAxis": {"type": "value", "axisLabel": {"color": "#cbd5e1"}, "splitLine": {"lineStyle": {"color": "#334155"}}}, "series": [{"name": "超时单数", "type": "bar", "data": [42, 41, 9, 7, 7, 1], "itemStyle": {"color": "#ef4444"}}, {"name": "未发货单数", "type": "bar", "data": [0, 0, 0, 0, 0, 0], "itemStyle": {"color": "#f59e0b"}}]};
+
+function render(id, opt){
+  const dom = document.getElementById(id);
+  if(!dom) return;
+  const c = echarts.init(dom, 'dark');
+  c.setOption(opt);
+  window.addEventListener('resize', ()=>c.resize());
+}
+render('chart_wh_core',   C_WH_CORE);
+render('chart_efficiency',C_EFFICIENCY);
+render('chart_heat',      C_HEAT);
+render('chart_sankey',    C_SANKEY);
+render('chart_alerts',    C_ALERTS);
+</script>
+</body>
+</html>
